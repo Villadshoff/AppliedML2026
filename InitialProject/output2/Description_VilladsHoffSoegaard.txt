@@ -1,0 +1,73 @@
+For each task I used a held-out validation split, hyperparameter search, and a feature-selection step using the permutation method. As the hyper paramter search was long, I used 20% of the data set on classification set and 50% on the regression set, for the search.
+
+
+1. Classification_VilladsHoffSoegaard_LightGBM_permutation_importance.txt:
+	Algorithm: LightGBM LGBMClassifier
+	Key HP values: learning_rate ≈ 0.08, num_leaves ≈ 180, min_child_samples ≈ 95
+	HP optimisation: 15 randomized-search iterations with 5-fold StratifiedKFold cross validation
+	Pre-processing / feature selection: permutation importance on the training split, then retrain on the top 15 variables, with 5 permutation repeats.
+	Loss function and value on validation set: log-loss = 0.079601, AUC = 0.993296
+	Own evaluation: Best classification performance among all three models
+
+2. Classification_VilladsHoffSoegaard_XGBoost_permutation_importance.txt:
+	Algorithm: XGBoost XGBClassifier
+	Key HP values: learning_rate ≈ 0.10, max_depth ≈ 5, colsample_bytree ≈ 0.7
+	HP optimisation: 15 randomized-search iterations with 5-fold StratifiedKFold cross validation
+	Pre-processing / feature selection: permutation importance on the training split, then retrain on the top 15 variables
+	Loss function and value on validation set: log-loss = 0.080407, AUC = 0.993045
+	Own evaluation: Very close second to LightGBM, with marginally higher log-loss and lower AUC
+
+3. Classification_VilladsHoffSoegaard_RandomForest_permutation_importance.txt:
+	Algorithm: RandomForestClassifier
+	Key HP values: n_estimators ≈ 300, max_depth ≈ 20, min_samples_leaf ≈ 5
+	HP optimisation: 15 randomized-search iterations with 5-fold StratifiedKFold cross validation
+	Pre-processing / feature selection: permutation importance on the training split, then retrain on the top 15 variables
+	Loss function and value on validation set: log-loss = 0.103976, AUC = 0.988442
+	Own evaluation: Weaker third model; higher log-loss and lower AUC suggest less discriminative power
+
+4. Regression_VilladsHoffSoegaard_LightGBM_permutation_importance.txt:
+	Algorithm: LightGBM LGBMRegressor
+	Key HP values: learning_rate ≈ 0.08, num_leaves ≈ 150, min_child_samples ≈ 70
+	HP optimisation: 15 randomized-search iterations with 5-fold KFold cross validation
+	Pre-processing / feature selection: permutation importance on the training split, then retrain on the top 20 variables
+	Loss function and value on validation set: RelMAD = 0.280590, MAE = 7712.19
+	Own evaluation: Best regression result overall with lowest RelMAD; solid baseline model
+
+5. Regression_VilladsHoffSoegaard_RandomForest_permutation_importance.txt:
+	Algorithm: RandomForestRegressor
+	Key HP values: n_estimators ≈ 650, max_depth ≈ 25, min_samples_leaf ≈ 8
+	HP optimisation: 15 randomized-search iterations with 5-fold KFold cross validation
+	Pre-processing / feature selection: permutation importance on the training split, then retrain on the top 20 variables
+	Loss function and value on validation set: RelMAD = 0.333636, median abs rel error = 0.086364, relative bias = 0.226260, R2 = 0.886861
+	Own evaluation: Strong performance with high R2 and modest relative error. Positive relative bias shows slight overprediction tendency.
+
+6. Regression_VilladsHoffSoegaard_MLP_permutation_importance.txt:
+	Algorithm: MLPRegressor in a StandardScaler + MLP pipeline
+	Key HP values: hidden_layer_sizes = (128, 64), learning_rate_init ≈ 0.002, alpha ≈ 0.001
+	HP optimisation: 15 randomized-search iterations with 5-fold KFold cross validation
+	Pre-processing / feature selection: scaled input features, then permutation-importance selection of the top 20 variables
+	Loss function and value on validation set: RelMAD = 0.399056, median abs rel error = 0.139074, relative bias = 0.196140, R2 = 0.853889
+	Own evaluation: Weaker than RandomForest; larger relative error and lower R2 suggest poorer fit to problem.
+
+7. Clustering_VilladsHoffSoegaard_KMeans_standard:
+	Algorithm: K-Means with RobustScaler preprocessing
+	Key HP value: k selected by silhouette score (k ≥ 4)
+	Search method: Elbow search over k=4-9 range
+	Features: 6 manually selected features, RobustScaler normalized
+	Validation: silhouette & Davies-Bouldin metrics computed
+
+8. Clustering_VilladsHoffSoegaard_KMeans_PCAwhite:
+	Algorithm: K-Means on PCA-whitened features  
+	Key HP value: k selected independently by silhouette on decorrelated space
+	Search method: Elbow search over k=4-9 range
+	Features: 6 features transformed via PCA with whitening
+	Validation: silhouette & Davies-Bouldin on original feature space
+
+9. Clustering_VilladsHoffSoegaard_KMeans_tSNE:
+	Algorithm: K-Means applied in 2D t-SNE embedding space
+	Key HP value: k selected via silhouette optimization on t-SNE coordinates
+	Search method: Elbow search in reduced dimensionality
+	Features: 6 features reduced to 2D via t-SNE, then clustered
+	Validation: silhouette & Davies-Bouldin metrics computed
+
+Summary: LightGBM achieved best classification with log-loss=0.0796 and AUC=0.9933. Regression shows RandomForest dominance (R²=0.887) over MLP. Clustering uses three complementary K-Means variants exploring standard, PCA-whitened, and t-SNE feature spaces to detect stellar signatures.
